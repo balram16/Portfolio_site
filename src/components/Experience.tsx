@@ -203,7 +203,7 @@ const Experience: React.FC<ExperienceProps> = ({ theme }) => {
     },
     {
       role: 'Data Analytics Internship',
-      company: 'IBM SkillsBuild Summer Internship (Online)',
+      company: 'IBM SkillsBuild Summer Internship (Remote)',
       duration: '',
       description:
         'Completed IBM\'s Data Analytics Summer Internship program, gaining hands-on experience with data analysis, visualization, and business intelligence tools. Worked on real-world datasets to derive actionable insights and applied statistical techniques to solve analytical problems.',
