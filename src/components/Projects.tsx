@@ -244,6 +244,26 @@ const Projects: React.FC<ProjectsProps> = ({ theme }) => {
   const projects = [
     {
       id: 1,
+      title: 'Swift Claim',
+      description: 'Insurance Marketplace and Protocol enabling automated claim settlements using AI-based Verification with lightning-fast processing and instant payouts.',
+      image: '/images/trustlynk.png',
+      category: 'Web App',
+      tags: ['React', 'PostgreSQL', 'GenAI', 'Node.js', 'Express', 'MongoDB', 'JWT'],
+      demoLink: 'https://swify-nine.vercel.app/',
+      codeLink: 'https://github.com/balram16/swify'
+    },
+    {
+      id: 2,
+      title: 'SwapSewa',
+      description: 'A peer-to-peer barter platform that helps users exchange goods and services without monetary transactions, promoting sustainable and community-driven trading.',
+      image: '/images/swapsewa.png',
+      category: 'Web App',
+      tags: ['React', 'Node.js', 'Express', 'MongoDB', 'JWT', 'WebSockets'],
+      demoLink: 'https://swapsewa-full.vercel.app/',
+      codeLink: 'https://github.com/balram16/swapsewa-full'
+    },
+    {
+      id: 3,
       title: 'Farming Trading App',
       description: 'A decentralized marketplace for farmers to sell crops directly to buyers using smart contracts for escrow and payment.',
       image: '/images/farmer.png',
@@ -253,7 +273,7 @@ const Projects: React.FC<ProjectsProps> = ({ theme }) => {
       codeLink: '#'
     },
     {
-      id: 2,
+      id: 4,
       title: 'Crowd Detector',
       description: 'Mobile app to monitor real-time crowd density, traffic, and emergency services using location tracking and AI.',
       image: '/images/crowd.png',
@@ -263,7 +283,7 @@ const Projects: React.FC<ProjectsProps> = ({ theme }) => {
       codeLink: 'https://github.com/balram16/Crowd_Detector.git'
     },
     {
-      id: 3,
+      id: 5,
       title: 'Chatty',
       description: 'A privacy-first messaging platform with end-to-end encryption, smart contract authentication, and IPFS-based media storage.',
       image: '/images/chatty.jpg',
@@ -271,30 +291,10 @@ const Projects: React.FC<ProjectsProps> = ({ theme }) => {
       tags: ['React', 'Solidity', 'Web3.js', 'IPFS', 'Truffle', 'Node,js'],
       demoLink: 'https://chatty-phi-six.vercel.app/',
       codeLink: 'https://github.com/balram16/Chat_App.git'
-    },
-    {
-      id: 4,
-      title: 'TrustLynk',
-      description: 'Decentralized Insurance Protocol enabling automated claim settlements using blockchain-based escrow and smart contracts.',
-      image: '/images/trustlynk.png',
-      category: 'Web App',
-      tags: ['React', 'Solidity', 'Ethers.js', 'Node.js', 'Express', 'MongoDB', 'Chainlink', 'IPFS'],
-      demoLink: 'https://trust-ly-7srv.vercel.app/',
-      codeLink: 'https://github.com/balram16/trust-ly'
-    },
-    {
-      id: 5,
-      title: 'SwapSewa',
-      description: 'Decentralized barter marketplace enabling secure peer-to-peer exchange of goods and services using blockchain-based smart contracts.',
-      image: '/images/swapsewa.png',
-      category: 'Web App',
-      tags: ['React', 'Solidity', 'Ethers.js', 'Node.js', 'Express', 'MongoDB', 'IPFS'],
-      demoLink: 'https://swapsewaaa.vercel.app/',
-      codeLink: 'https://github.com/balram16/swapsewa1/'
     }
   ];
 
-  const filters = ['All', 'Web App', 'Mobile App', 'UI/UX'];
+  const filters = ['All', 'Web App', 'Mobile App'];
 
   const filteredProjects = activeFilter === 'All'
     ? projects
@@ -430,7 +430,7 @@ const Projects: React.FC<ProjectsProps> = ({ theme }) => {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                   >
-                    <span>&#x2197;</span> Live Demo
+                    <span>&#x2197;</span> Live Demo {(project.title === 'Farming Trading App' || project.title === 'Chatty') && '(metamask required)'}
                   </OverlayButton>
                   <OverlayButton
                     className="code"
