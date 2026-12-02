@@ -3,436 +3,423 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import { motion } from 'framer-motion';
+import { SafeAnimatePresence } from './MotionSafe';
+import { SCENE_CHAPTERS, ThemeMode } from '../data/portfolioData';
 
 interface HeaderProps {
-  theme: 'light' | 'dark';
+  theme: ThemeMode;
   toggleTheme?: (e: React.MouseEvent) => void;
+  activeChapterIndex: number;
+  onOpenCommandPalette: () => void;
 }
 
-const HeaderContainer = styled(motion.header) <{ $mode: 'light' | 'dark' }>`
+const HeaderContainer = styled(motion.header)<{ $mode: ThemeMode }>`
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
-  padding: 20px 50px;
+  padding: 14px 42px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  z-index: 100;
-  backdrop-filter: blur(10px);
-  background: ${props => props.$mode === 'light'
-    ? 'rgba(248, 249, 250, 0.8)'
-    : 'rgba(18, 18, 18, 0.8)'};
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  transition: all 0.5s ease;
+  z-index: 120;
+  backdrop-filter: blur(16px);
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(3, 5, 8, 0.72)' : 'rgba(244, 247, 251, 0.78)'};
+  border-bottom: 1px solid
+    ${props => (props.$mode === 'dark' ? 'rgba(56, 189, 248, 0.12)' : 'rgba(37, 99, 235, 0.12)')};
+  transition: background 0.4s ease, border-color 0.4s ease;
 
   @media (max-width: 768px) {
-    padding: 15px 20px;
+    padding: 12px 18px;
   }
 `;
 
-const Logo = styled(motion.div) <{ $mode: 'light' | 'dark' }>`
-  font-size: 1.8rem;
-  font-weight: 700;
-  color: ${props => props.$mode === 'light'
-    ? 'var(--primary-light)'
-    : 'var(--primary-dark)'};
+const LogoLink = styled(motion.a)<{ $mode: ThemeMode }>`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
   cursor: pointer;
-  transition: all 0.3s ease;
+`;
 
-  &:hover {
-    transform: scale(1.05);
+const LogoMonogram = styled.span<{ $mode: ThemeMode }>`
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  background: ${props =>
+    props.$mode === 'dark'
+      ? 'linear-gradient(135deg, #00f5a0, #3b82f6)'
+      : 'linear-gradient(135deg, #059669, #2563eb)'};
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+`;
+
+const StatusTag = styled.span<{ $mode: ThemeMode }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  color: ${props => (props.$mode === 'dark' ? '#00f5a0' : '#059669')};
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(0, 245, 160, 0.08)' : 'rgba(5, 150, 105, 0.09)'};
+  border: 1px solid
+    ${props => (props.$mode === 'dark' ? 'rgba(0, 245, 160, 0.25)' : 'rgba(5, 150, 105, 0.25)')};
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  @media (max-width: 520px) {
+    display: none;
   }
 `;
 
 const Nav = styled.nav`
   display: flex;
-  gap: 30px;
+  align-items: center;
+  gap: 6px;
 
-  @media (max-width: 768px) {
+  @media (max-width: 900px) {
     display: none;
   }
 `;
 
-const MobileMenuButton = styled(motion.button)`
-  display: none;
-  background: none;
-  border: none;
-  cursor: pointer;
-  z-index: 101;
-
-  @media (max-width: 768px) {
-    display: block;
-  }
-`;
-
-const MobileMenu = styled(motion.div) <{ $mode: 'light' | 'dark' }>`
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: 70%;
-  height: 100vh;
-  background: ${props => props.$mode === 'light'
-    ? 'var(--background-light)'
-    : 'var(--background-dark)'};
-  z-index: 100;
+const NavPillWrap = styled.div<{ $mode: ThemeMode }>`
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   align-items: center;
-  gap: 30px;
-  box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(15, 23, 42, 0.65)' : 'rgba(226, 232, 240, 0.65)'};
+  border: 1px solid
+    ${props => (props.$mode === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.07)')};
+  margin-right: 10px;
 `;
 
-const NavLink = styled(motion.a) <{ $mode: 'light' | 'dark' }>`
-  font-size: 1.1rem;
+const NavLink = styled.a<{ $active: boolean; $mode: ThemeMode }>`
+  position: relative;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   font-weight: 500;
-  color: ${props => props.$mode === 'light'
-    ? 'var(--text-light)'
-    : 'var(--text-dark)'};
   text-decoration: none;
-  position: relative;
-  transition: all 0.3s ease;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -5px;
-    left: 0;
-    width: 0;
-    height: 2px;
-    background: ${props => props.$mode === 'light'
-    ? 'var(--accent-light)'
-    : 'var(--accent-dark)'};
-    transition: width 0.3s ease;
-  }
+  color: ${props =>
+    props.$active
+      ? props.$mode === 'dark'
+        ? '#030508'
+        : '#ffffff'
+      : props.$mode === 'dark'
+      ? '#cbd5e1'
+      : '#334155'};
+  transition: color 0.2s ease;
+  z-index: 1;
 
   &:hover {
-    color: ${props => props.$mode === 'light'
-    ? 'var(--accent-light)'
-    : 'var(--accent-dark)'};
-    
-    &::after {
-      width: 100%;
-    }
+    color: ${props =>
+      props.$active
+        ? props.$mode === 'dark'
+          ? '#030508'
+          : '#ffffff'
+        : props.$mode === 'dark'
+        ? '#00f5a0'
+        : '#059669'};
   }
 `;
 
-const MobileNavLink = styled(NavLink)`
-  font-size: 1.5rem;
-  margin: 15px 0;
+const ActiveNavBackdrop = styled(motion.span)<{ $mode: ThemeMode }>`
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  z-index: -1;
+  background: ${props =>
+    props.$mode === 'dark'
+      ? 'linear-gradient(135deg, #00f5a0, #06b6d4)'
+      : 'linear-gradient(135deg, #059669, #2563eb)'};
+  box-shadow: 0 2px 14px rgba(0, 245, 160, 0.35);
 `;
 
-const Hamburger = styled.div<{ $mode: 'light' | 'dark' }>`
-  width: 30px;
-  height: 3px;
-  background: ${props => props.$mode === 'light'
-    ? 'var(--text-light)'
-    : 'var(--text-dark)'};
+const ActionsRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+`;
+
+const CmdButton = styled(motion.button)<{ $mode: ThemeMode }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.9)'};
+  color: ${props => (props.$mode === 'dark' ? '#e2e8f0' : '#0f172a')};
+  border: 1px solid
+    ${props => (props.$mode === 'dark' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(37, 99, 235, 0.22)')};
+
+  @media (max-width: 900px) {
+    display: none;
+  }
+`;
+
+const ThemeToggleButton = styled(motion.button)<{ $mode: ThemeMode }>`
   position: relative;
-  transition: all 0.3s ease;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    width: 30px;
-    height: 3px;
-    background: ${props => props.$mode === 'light'
-    ? 'var(--text-light)'
-    : 'var(--text-dark)'};
-    transition: all 0.3s ease;
-  }
-
-  &::before {
-    transform: translateY(-10px);
-  }
-
-  &::after {
-    transform: translateY(10px);
-  }
-`;
-
-const ThemeToggleButton = styled(motion.button) <{ $mode: 'light' | 'dark' }>`
-  background: ${props => props.$mode === 'light'
-    ? 'rgba(255, 255, 255, 0.7)'
-    : 'rgba(30, 30, 30, 0.7)'};
-  border: 2px solid ${props => props.$mode === 'light'
-    ? 'rgba(95, 108, 175, 0.3)'
-    : 'rgba(187, 134, 252, 0.3)'};
+  width: 62px;
+  height: 32px;
+  border-radius: 999px;
+  padding: 3px;
   cursor: pointer;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  transition: all 0.2s ease;
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1),
-    0 0 5px ${props => props.$mode === 'light'
-    ? 'rgba(95, 108, 175, 0.2)'
-    : 'rgba(187, 134, 252, 0.2)'};
-  
-  &:hover {
-    background: ${props => props.$mode === 'light'
-    ? 'rgba(255, 255, 255, 0.9)'
-    : 'rgba(40, 40, 40, 0.9)'};
-    transform: scale(1.05);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15),
-      0 0 8px ${props => props.$mode === 'light'
-    ? 'rgba(95, 108, 175, 0.4)'
-    : 'rgba(187, 134, 252, 0.4)'};
-  }
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(10, 16, 28, 0.92)' : 'rgba(241, 245, 249, 0.95)'};
+  border: 1.5px solid
+    ${props => (props.$mode === 'dark' ? 'rgba(0, 245, 160, 0.35)' : 'rgba(15, 23, 42, 0.16)')};
+  box-shadow: ${props =>
+    props.$mode === 'dark'
+      ? '0 0 14px rgba(0, 245, 160, 0.14)'
+      : '0 2px 8px rgba(15, 23, 42, 0.08)'};
 `;
 
-const IconContainer = styled(motion.div)`
+const ToggleThumb = styled(motion.div)<{ $mode: ThemeMode }>`
   width: 24px;
   height: 24px;
-  position: relative;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: ${props =>
+    props.$mode === 'dark'
+      ? 'linear-gradient(135deg, #00f5a0, #06b6d4)'
+      : 'linear-gradient(135deg, #1e293b, #334155)'};
+  color: ${props => (props.$mode === 'dark' ? '#030508' : '#f8fafc')};
+  box-shadow: ${props =>
+    props.$mode === 'dark'
+      ? '0 0 10px rgba(0, 245, 160, 0.45)'
+      : '0 2px 6px rgba(15, 23, 42, 0.22)'};
 `;
 
-const SunIcon = styled(motion.svg)`
-  width: 22px;
-  height: 22px;
-  color: #f39c12;
-  filter: drop-shadow(0 0 2px rgba(243, 156, 18, 0.6));
+const MobileMenuButton = styled(motion.button)<{ $mode: ThemeMode }>`
+  display: none;
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.9)'};
+  border: 1px solid
+    ${props => (props.$mode === 'dark' ? 'rgba(56, 189, 248, 0.25)' : 'rgba(37, 99, 235, 0.25)')};
+  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: ${props => (props.$mode === 'dark' ? '#f1f5f9' : '#0f172a')};
+
+  @media (max-width: 900px) {
+    display: inline-flex;
+  }
 `;
 
-const MoonIcon = styled(motion.svg)`
-  width: 20px;
-  height: 20px;
-  color: #c0c0ff;
-  filter: drop-shadow(0 0 2px rgba(187, 134, 252, 0.6));
+const MobileDrawer = styled(motion.div)<{ $mode: ThemeMode }>`
+  position: fixed;
+  top: 66px;
+  right: 16px;
+  left: 16px;
+  z-index: 115;
+  padding: 20px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  backdrop-filter: blur(20px);
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(8, 13, 22, 0.96)' : 'rgba(255, 255, 255, 0.97)'};
+  border: 1px solid
+    ${props => (props.$mode === 'dark' ? 'rgba(0, 245, 160, 0.25)' : 'rgba(37, 99, 235, 0.2)')};
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 `;
 
-const Header: React.FC<HeaderProps> = ({ theme, toggleTheme }) => {
+const MobileNavLink = styled.a<{ $active: boolean; $mode: ThemeMode }>`
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: flex;
+  justify-content: space-between;
+  color: ${props =>
+    props.$active
+      ? props.$mode === 'dark'
+        ? '#00f5a0'
+        : '#059669'
+      : props.$mode === 'dark'
+      ? '#e2e8f0'
+      : '#0f172a'};
+  background: ${props =>
+    props.$active
+      ? props.$mode === 'dark'
+        ? 'rgba(0, 245, 160, 0.1)'
+        : 'rgba(5, 150, 105, 0.1)'
+      : 'transparent'};
+`;
+
+const Header: React.FC<HeaderProps> = ({
+  theme,
+  toggleTheme,
+  activeChapterIndex,
+  onOpenCommandPalette,
+}) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const toggleMobileMenu = () => {
-    setMobileMenuOpen(!mobileMenuOpen);
-  };
-
-  const navVariants = {
-    hidden: { opacity: 0, y: -50 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.5,
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const linkVariants = {
-    hidden: { opacity: 0, y: -20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.5 }
-    }
-  };
-
-  const mobileMenuVariants = {
-    closed: { x: '100%', opacity: 0 },
-    open: {
-      x: 0,
-      opacity: 1,
-      transition: {
-        type: 'spring',
-        stiffness: 100,
-        damping: 20
-      }
-    }
-  };
-
   return (
-    <HeaderContainer
-      $mode={theme}
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{
-        type: 'spring',
-        stiffness: 100,
-        damping: 20
-      }}
-    >
-      <Logo
+    <>
+      <HeaderContainer
         $mode={theme}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
+        initial={{ y: -80, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 120, damping: 20 }}
       >
-        BP
-      </Logo>
+        <LogoLink href="#home" $mode={theme} whileHover={{ scale: 1.03 }}>
+          <LogoMonogram $mode={theme}>&lt;BP /&gt;</LogoMonogram>
+          <StatusTag $mode={theme}>SYSTEMS.LIVE</StatusTag>
+        </LogoLink>
 
-      <Nav as={motion.nav} variants={navVariants} initial="hidden" animate="visible">
-        {['Home', 'About', 'Skills', 'Experience', 'Projects', 'Contact'].map((item) => (
-          <NavLink
-            key={item}
-            href={`#${item.toLowerCase()}`}
-            $mode={theme}
-            variants={linkVariants}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            {item}
-          </NavLink>
-        ))}
-
-        {toggleTheme && (
-          <ThemeToggleButton
-            $mode={theme}
-            onClick={toggleTheme}
-            whileTap={{ scale: 0.8, rotate: 90 }}
-            whileHover={{ scale: 1.15, boxShadow: theme === 'light' ? '0 0 20px rgba(95, 108, 175, 0.5)' : '0 0 20px rgba(187, 134, 252, 0.5)' }}
-            aria-label="Toggle theme"
-          >
-            <IconContainer
-              animate={{ rotate: theme === 'dark' ? 540 : 0 }}
-              transition={{ type: "spring", stiffness: 120, damping: 8, mass: 0.8 }}
-            >
-              {theme === 'light' ? (
-                <SunIcon
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.5 }}
-                  transition={{ duration: 0.2 }}
+        <Nav>
+          <NavPillWrap $mode={theme}>
+            {SCENE_CHAPTERS.map((chapter, idx) => {
+              const isActive = idx === activeChapterIndex;
+              return (
+                <NavLink
+                  key={chapter.id}
+                  href={`#${chapter.id}`}
+                  $active={isActive}
+                  $mode={theme}
                 >
-                  <circle cx="12" cy="12" r="5"></circle>
-                  <line x1="12" y1="1" x2="12" y2="3"></line>
-                  <line x1="12" y1="21" x2="12" y2="23"></line>
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                  <line x1="1" y1="12" x2="3" y2="12"></line>
-                  <line x1="21" y1="12" x2="23" y2="12"></line>
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                </SunIcon>
-              ) : (
-                <MoonIcon
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.5 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                </MoonIcon>
-              )}
-            </IconContainer>
-          </ThemeToggleButton>
-        )}
-      </Nav>
+                  {isActive && (
+                    <ActiveNavBackdrop
+                      $mode={theme}
+                      layoutId="activeNavGlow"
+                      transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                    />
+                  )}
+                  {chapter.shortLabel}
+                </NavLink>
+              );
+            })}
+          </NavPillWrap>
+        </Nav>
 
-      <MobileMenuButton
-        onClick={toggleMobileMenu}
-        whileTap={{ scale: 0.9 }}
-      >
-        <Hamburger $mode={theme} />
-      </MobileMenuButton>
-
-      {mobileMenuOpen && (
-        <MobileMenu
-          $mode={theme}
-          variants={mobileMenuVariants}
-          initial="closed"
-          animate="open"
-          exit="closed"
-        >
-          {['Home', 'About', 'Skills', 'Experience', 'Projects', 'Contact'].map((item) => (
-            <MobileNavLink
-              key={item}
-              href={`#${item.toLowerCase()}`}
-              $mode={theme}
-              onClick={() => setMobileMenuOpen(false)}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              {item}
-            </MobileNavLink>
-          ))}
+        <ActionsRow>
+          <CmdButton
+            $mode={theme}
+            onClick={onOpenCommandPalette}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            title="Command Palette (Ctrl+K)"
+          >
+            <span>&gt;_</span>
+            <span style={{ opacity: 0.75 }}>⌘K</span>
+          </CmdButton>
 
           {toggleTheme && (
             <ThemeToggleButton
               $mode={theme}
-              onClick={(e) => {
-                toggleTheme(e);
-                setMobileMenuOpen(false);
-              }}
-              whileTap={{ scale: 0.9 }}
-              style={{ marginTop: '20px' }}
+              onClick={toggleTheme}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.94 }}
               aria-label="Toggle theme"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              <IconContainer
-                animate={{ rotate: theme === 'dark' ? 540 : 0 }}
-                transition={{ type: "spring", stiffness: 120, damping: 8, mass: 0.8 }}
+              <ToggleThumb
+                $mode={theme}
+                animate={{ x: theme === 'dark' ? 30 : 0 }}
+                transition={{ type: 'spring', stiffness: 450, damping: 30 }}
               >
-                {theme === 'light' ? (
-                  <SunIcon
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    initial={{ opacity: 0, scale: 0.5 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.5 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <circle cx="12" cy="12" r="5"></circle>
-                    <line x1="12" y1="1" x2="12" y2="3"></line>
-                    <line x1="12" y1="21" x2="12" y2="23"></line>
-                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                    <line x1="1" y1="12" x2="3" y2="12"></line>
-                    <line x1="21" y1="12" x2="23" y2="12"></line>
-                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                  </SunIcon>
+                {theme === 'dark' ? (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                  </svg>
                 ) : (
-                  <MoonIcon
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    initial={{ opacity: 0, scale: 0.5 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.5 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                  </MoonIcon>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                    <circle cx="12" cy="12" r="4.5" fill="currentColor" />
+                    <line x1="12" y1="2" x2="12" y2="4.5" />
+                    <line x1="12" y1="19.5" x2="12" y2="22" />
+                    <line x1="4.93" y1="4.93" x2="6.7" y2="6.7" />
+                    <line x1="17.3" y1="17.3" x2="19.07" y2="19.07" />
+                    <line x1="2" y1="12" x2="4.5" y2="12" />
+                    <line x1="19.5" y1="12" x2="22" y2="12" />
+                  </svg>
                 )}
-              </IconContainer>
+              </ToggleThumb>
             </ThemeToggleButton>
           )}
-        </MobileMenu>
-      )}
-    </HeaderContainer>
+
+          <MobileMenuButton
+            $mode={theme}
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            whileTap={{ scale: 0.92 }}
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? '✕' : '☰'}
+          </MobileMenuButton>
+        </ActionsRow>
+      </HeaderContainer>
+
+      <SafeAnimatePresence>
+        {mobileMenuOpen && (
+          <MobileDrawer
+            $mode={theme}
+            initial={{ opacity: 0, y: -18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -18, scale: 0.97 }}
+            transition={{ duration: 0.2 }}
+          >
+            {SCENE_CHAPTERS.map((chapter, idx) => (
+              <MobileNavLink
+                key={chapter.id}
+                href={`#${chapter.id}`}
+                $active={idx === activeChapterIndex}
+                $mode={theme}
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <span>{chapter.label}</span>
+                <span>↗</span>
+              </MobileNavLink>
+            ))}
+            <MobileNavLink
+              as="button"
+              href="#cmd"
+              $active={false}
+              $mode={theme}
+              style={{ border: 'none', textAlign: 'left', cursor: 'pointer' }}
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenCommandPalette();
+              }}
+            >
+              <span>&gt;_ OPEN TERMINAL PALETTE</span>
+              <span>⌘K</span>
+            </MobileNavLink>
+          </MobileDrawer>
+        )}
+      </SafeAnimatePresence>
+    </>
   );
 };
 
-export default Header; 
+export default Header;

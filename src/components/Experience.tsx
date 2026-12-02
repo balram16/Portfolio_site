@@ -1,275 +1,378 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import styled from 'styled-components';
-import { motion } from 'framer-motion';
+import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { EXPERIENCES, ExperienceItem, ThemeMode } from '../data/portfolioData';
 
 interface ExperienceProps {
-  theme: 'light' | 'dark';
+  theme: ThemeMode;
 }
 
 const ExperienceSection = styled.section`
   min-height: 100vh;
+  padding: 120px 50px;
+  position: relative;
+  overflow: hidden;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 100px 50px;
-  position: relative;
-  overflow: hidden;
 
   @media (max-width: 768px) {
-    padding: 100px 20px;
+    padding: 90px 20px;
   }
 `;
 
-const SectionTitle = styled(motion.h2) <{ $mode: 'light' | 'dark' }>`
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: ${props => props.$mode === 'light' ? 'var(--text-light)' : 'var(--text-dark)'};
-  position: relative;
-  margin-bottom: 70px;
-  text-align: center;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -10px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 60px;
-    height: 4px;
-    background: ${props => props.$mode === 'light' ? 'var(--accent-light)' : 'var(--accent-dark)'};
-  }
-`;
-
-const Timeline = styled.div`
-  position: relative;
-  max-width: 900px;
-  width: 100%;
-  z-index: 1;
-
-  &::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      var(--primary-light) 10%,
-      var(--primary-light) 90%,
-      transparent
-    );
-
-    @media (max-width: 768px) {
-      left: 20px;
-    }
-  }
-
-  @media (max-width: 768px) {
-    padding-left: 40px;
-  }
-`;
-
-const TimelineItem = styled(motion.div) <{ $side: 'left' | 'right' }>`
-  display: flex;
-  justify-content: ${props => props.$side === 'left' ? 'flex-end' : 'flex-start'};
-  padding: ${props => props.$side === 'left' ? '0 60px 50px 0' : '0 0 50px 60px'};
-  position: relative;
-  width: 50%;
-  margin-left: ${props => props.$side === 'right' ? '50%' : '0'};
-
-  @media (max-width: 768px) {
-    width: 100%;
-    margin-left: 0;
-    padding: 0 0 40px 20px;
-    justify-content: flex-start;
-  }
-`;
-
-const TimelineDot = styled.div<{ $mode: 'light' | 'dark' }>`
+const KineticWatermark = styled(motion.div)<{ $mode: ThemeMode }>`
   position: absolute;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: ${props => props.$mode === 'light' ? 'var(--primary-light)' : 'var(--primary-dark)'};
-  border: 3px solid ${props => props.$mode === 'light' ? 'var(--accent-light)' : 'var(--accent-dark)'};
-  top: 24px;
-  right: -8px;
+  top: 38%;
+  left: -10%;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: clamp(4.2rem, 10vw, 9rem);
+  font-weight: 800;
+  pointer-events: none;
+  user-select: none;
+  color: ${props =>
+    props.$mode === 'dark' ? 'rgba(0, 245, 160, 0.035)' : 'rgba(5, 150, 105, 0.035)'};
+  z-index: 0;
+`;
+
+const Container = styled.div`
+  position: relative;
   z-index: 2;
-  box-shadow: 0 0 0 4px ${props => props.$mode === 'light' ? 'rgba(95,108,175,0.15)' : 'rgba(187,134,252,0.15)'};
+  max-width: 1080px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+`;
 
-  /* For right-side items */
-  ${TimelineItem}:nth-child(even) & {
-    right: auto;
-    left: -8px;
-  }
+const HeaderBlock = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`;
 
-  @media (max-width: 768px) {
-    right: auto;
-    left: -28px;
-    top: 20px;
+const Eyebrow = styled.span<{ $mode: ThemeMode }>`
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: ${props => (props.$mode === 'dark' ? '#38bdf8' : '#2563eb')};
+`;
+
+const SectionTitle = styled.h2<{ $mode: ThemeMode }>`
+  font-size: clamp(2rem, 3.8vw, 2.9rem);
+  font-weight: 700;
+  color: ${props => (props.$mode === 'dark' ? '#f8fafc' : '#0f172a')};
+`;
+
+const SectionSub = styled.p<{ $mode: ThemeMode }>`
+  max-width: 660px;
+  font-size: 1.02rem;
+  color: ${props => (props.$mode === 'dark' ? '#94a3b8' : '#475569')};
+`;
+
+const TimelineWrapper = styled.div`
+  position: relative;
+  padding-left: 38px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  @media (max-width: 640px) {
+    padding-left: 24px;
   }
 `;
 
-const Card = styled(motion.div) <{ $mode: 'light' | 'dark' }>`
-  background: ${props => props.$mode === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(30,30,30,0.85)'};
-  border-radius: 16px;
-  padding: 28px 30px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-  max-width: 380px;
-  width: 100%;
-  border: 1px solid ${props => props.$mode === 'light' ? 'rgba(95,108,175,0.12)' : 'rgba(187,134,252,0.12)'};
-  transition: box-shadow 0.3s ease;
+const TrackBg = styled.div<{ $mode: ThemeMode }>`
+  position: absolute;
+  left: 11px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(148, 163, 184, 0.16)' : 'rgba(15, 23, 42, 0.12)'};
+
+  @media (max-width: 640px) {
+    left: 6px;
+  }
+`;
+
+const LaserBeam = styled(motion.div)<{ $mode: ThemeMode }>`
+  position: absolute;
+  left: 11px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  transform-origin: top;
+  background: ${props =>
+    props.$mode === 'dark'
+      ? 'linear-gradient(180deg, #00f5a0, #06b6d4, #3b82f6)'
+      : 'linear-gradient(180deg, #059669, #0891b2, #2563eb)'};
+  box-shadow: 0 0 14px rgba(0, 245, 160, 0.65);
+
+  @media (max-width: 640px) {
+    left: 6px;
+  }
+`;
+
+const NodeDot = styled.div<{ $featured?: boolean; $mode: ThemeMode }>`
+  position: absolute;
+  left: -34px;
+  top: 26px;
+  width: ${props => (props.$featured ? '16px' : '12px')};
+  height: ${props => (props.$featured ? '16px' : '12px')};
+  border-radius: 50%;
+  background: ${props =>
+    props.$featured
+      ? '#00f5a0'
+      : props.$mode === 'dark'
+      ? '#38bdf8'
+      : '#2563eb'};
+  border: 3px solid ${props => (props.$mode === 'dark' ? '#030508' : '#f4f7fb')};
+  box-shadow: 0 0 0 4px
+    ${props =>
+      props.$featured ? 'rgba(0, 245, 160, 0.25)' : 'rgba(56, 189, 248, 0.2)'};
+
+  @media (max-width: 640px) {
+    left: -24px;
+  }
+`;
+
+const ExpCard = styled(motion.div)<{ $featured?: boolean; $mode: ThemeMode }>`
+  position: relative;
+  border-radius: 18px;
+  padding: ${props => (props.$featured ? '28px 30px' : '24px 26px')};
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(11, 17, 29, 0.78)' : 'rgba(255, 255, 255, 0.9)'};
+  border: 1px solid
+    ${props =>
+      props.$featured
+        ? props.$mode === 'dark'
+          ? 'rgba(0, 245, 160, 0.3)'
+          : 'rgba(5, 150, 105, 0.3)'
+        : props.$mode === 'dark'
+        ? 'rgba(56, 189, 248, 0.16)'
+        : 'rgba(37, 99, 235, 0.14)'};
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.25s ease;
 
   &:hover {
-    box-shadow: 0 16px 40px rgba(0,0,0,0.15);
-  }
-
-  @media (max-width: 768px) {
-    max-width: 100%;
+    border-color: ${props => (props.$mode === 'dark' ? '#00f5a0' : '#059669')};
   }
 `;
 
-const RoleTitle = styled.h3<{ $mode: 'light' | 'dark' }>`
-  font-size: 1.15rem;
+const CardTop = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+`;
+
+const RoleHeading = styled.h3<{ $mode: ThemeMode }>`
+  font-size: 1.28rem;
   font-weight: 700;
-  color: ${props => props.$mode === 'light' ? 'var(--primary-light)' : 'var(--primary-dark)'};
-  margin-bottom: 4px;
+  color: ${props => (props.$mode === 'dark' ? '#f8fafc' : '#0f172a')};
 `;
 
-const Company = styled.p<{ $mode: 'light' | 'dark' }>`
-  font-size: 1rem;
+const CompanyText = styled.p<{ $mode: ThemeMode }>`
   font-weight: 600;
-  color: ${props => props.$mode === 'light' ? 'var(--text-light)' : 'var(--text-dark)'};
-  margin-bottom: 4px;
+  font-size: 1rem;
+  margin-top: 2px;
+  color: ${props => (props.$mode === 'dark' ? '#00f5a0' : '#059669')};
 `;
 
-const Duration = styled.span<{ $mode: 'light' | 'dark' }>`
-  display: inline-block;
-  font-size: 0.82rem;
-  font-weight: 500;
-  color: ${props => props.$mode === 'light' ? 'var(--accent-light)' : 'var(--accent-dark)'};
-  background: ${props => props.$mode === 'light' ? 'rgba(95,108,175,0.1)' : 'rgba(187,134,252,0.1)'};
-  padding: 3px 10px;
-  border-radius: 20px;
-  margin-bottom: 14px;
-`;
-
-const Description = styled.p<{ $mode: 'light' | 'dark' }>`
-  font-size: 0.95rem;
-  line-height: 1.7;
-  color: ${props => props.$mode === 'light' ? 'var(--text-light)' : 'var(--text-dark)'};
-  opacity: 0.85;
-  margin-bottom: 16px;
-`;
-
-const TagsContainer = styled.div`
+const BadgesRight = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 `;
 
-const Tag = styled.span<{ $mode: 'light' | 'dark' }>`
-  padding: 4px 11px;
-  border-radius: 20px;
-  font-size: 0.78rem;
-  font-weight: 500;
-  background: ${props => props.$mode === 'light' ? 'rgba(95,108,175,0.1)' : 'rgba(187,134,252,0.1)'};
-  color: ${props => props.$mode === 'light' ? 'var(--primary-light)' : 'var(--primary-dark)'};
+const MetaBadge = styled.span<{ $primary?: boolean; $mode: ThemeMode }>`
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: ${props =>
+    props.$primary
+      ? props.$mode === 'dark'
+        ? 'rgba(0, 245, 160, 0.12)'
+        : 'rgba(5, 150, 105, 0.12)'
+      : props.$mode === 'dark'
+      ? 'rgba(255, 255, 255, 0.06)'
+      : 'rgba(15, 23, 42, 0.06)'};
+  color: ${props =>
+    props.$primary
+      ? props.$mode === 'dark'
+        ? '#00f5a0'
+        : '#059669'
+      : props.$mode === 'dark'
+      ? '#cbd5e1'
+      : '#334155'};
 `;
 
-const Experience: React.FC<ExperienceProps> = ({ theme }) => {
-  const experiences = [
-    {
-      role: 'Full Stack Intern',
-      company: 'CheckExplore Technologies, Navi Mumbai (On-Site)',
-      duration: 'Jun 2024 – Aug 2024',
-      description:
-        'Designed and developed 10+ dynamic app screens with responsive UI and reusable components, improving UX for ~1000 daily users. Built an Angular app managing 5+ complex workflows with API integrations. Collaborated with the AI team integrating machine learning features.',
-      tags: ['React', 'Angular', 'Node.js', 'REST APIs', 'Machine Learning', 'Responsive UI'],
-    },
-    {
-      role: 'React Intern',
-      company: 'Digital Crown LLP Solutions, Navi Mumbai (Hybrid)',
-      duration: 'July 2025 – Oct 2025',
-      description:
-        'Designed scalable React applications for enterprise projects. Built 15+ modular components with state management and API integration. Implemented performance improvements reducing load time by 25% and ensuring stable production.',
-      tags: ['React', 'State Management', 'API Integration', 'Performance Optimization'],
-    },
-    {
-      role: 'Data Analytics Internship',
-      company: 'IBM SkillsBuild Summer Internship (Remote)',
-      duration: '',
-      description:
-        'Completed IBM\'s Data Analytics Summer Internship program, gaining hands-on experience with data analysis, visualization, and business intelligence tools. Worked on real-world datasets to derive actionable insights and applied statistical techniques to solve analytical problems.',
-      tags: ['Data Analytics', 'IBM SkillsBuild', 'Data Visualization', 'Statistics', 'Business Intelligence'],
-    },
-  ];
+const Description = styled.p<{ $mode: ThemeMode }>`
+  font-size: 0.96rem;
+  line-height: 1.72;
+  color: ${props => (props.$mode === 'dark' ? '#94a3b8' : '#475569')};
+`;
 
-  const cardVariants = {
-    hidden: { opacity: 0, y: 40 },
-    visible: (i: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        type: 'spring',
-        stiffness: 80,
-        damping: 14,
-        delay: i * 0.15,
-      },
-    }),
-  };
+const BulletList = styled.ul<{ $mode: ThemeMode }>`
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  li {
+    font-size: 0.95rem;
+    line-height: 1.68;
+    color: ${props => (props.$mode === 'dark' ? '#cbd5e1' : '#334155')};
+
+    &::marker {
+      color: ${props => (props.$mode === 'dark' ? '#00f5a0' : '#059669')};
+    }
+  }
+`;
+
+const TagsRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+`;
+
+const TechTag = styled.span<{ $mode: ThemeMode }>`
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: ${props =>
+    props.$mode === 'dark' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(37, 99, 235, 0.09)'};
+  color: ${props => (props.$mode === 'dark' ? '#38bdf8' : '#2563eb')};
+`;
+
+const ScrollTimelineCard: React.FC<{
+  exp: ExperienceItem;
+  index: number;
+  theme: ThemeMode;
+}> = ({ exp, index, theme }) => {
+  const entryRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: entryRef,
+    offset: ['start 0.94', 'center 0.58'],
+  });
+  const smooth = useSpring(scrollYProgress, { stiffness: 160, damping: 24 });
+  const x = useTransform(smooth, [0, 1], [index % 2 === 0 ? 48 : -48, 0]);
+  const rotateX = useTransform(smooth, [0, 1], [12, 0]);
+  const scale = useTransform(smooth, [0, 1], [0.94, 1]);
+  const opacity = useTransform(smooth, [0, 0.45, 1], [0.25, 0.9, 1]);
 
   return (
-    <ExperienceSection id="experience">
-      <SectionTitle
+    <div ref={entryRef} style={{ position: 'relative' }}>
+      <NodeDot $featured={exp.featured} $mode={theme} />
+      <ExpCard
+        $featured={exp.featured}
         $mode={theme}
-        initial={{ opacity: 0, y: -40 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ type: 'spring', stiffness: 100, damping: 10 }}
+        style={{
+          x,
+          rotateX,
+          scale,
+          opacity,
+          transformPerspective: 950,
+        }}
+        whileHover={{ y: -3 }}
       >
-        Experience
-      </SectionTitle>
+        <CardTop>
+          <div>
+            <RoleHeading $mode={theme}>{exp.role}</RoleHeading>
+            <CompanyText $mode={theme}>{exp.company}</CompanyText>
+          </div>
+          <BadgesRight>
+            {exp.duration && (
+              <MetaBadge $primary={exp.featured} $mode={theme}>
+                {exp.duration}
+              </MetaBadge>
+            )}
+            <MetaBadge $mode={theme}>{exp.location}</MetaBadge>
+          </BadgesRight>
+        </CardTop>
 
-      <Timeline>
-        {experiences.map((exp, index) => {
-          const side = index % 2 === 0 ? 'left' : 'right';
-          return (
-            <TimelineItem
-              key={index}
-              $side={side}
-              variants={cardVariants}
-              custom={index}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.2 }}
-            >
-              <TimelineDot $mode={theme} />
-              <Card
-                $mode={theme}
-                whileHover={{ y: -4 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-              >
-                <RoleTitle $mode={theme}>{exp.role}</RoleTitle>
-                <Company $mode={theme}>{exp.company}</Company>
-                {exp.duration && <Duration $mode={theme}>{exp.duration}</Duration>}
-                <Description $mode={theme}>{exp.description}</Description>
-                <TagsContainer>
-                  {exp.tags.map((tag, i) => (
-                    <Tag key={i} $mode={theme}>{tag}</Tag>
-                  ))}
-                </TagsContainer>
-              </Card>
-            </TimelineItem>
-          );
-        })}
-      </Timeline>
+        {exp.bullets && (
+          <BulletList $mode={theme}>
+            {exp.bullets.map((b, i) => (
+              <li key={i}>{b}</li>
+            ))}
+          </BulletList>
+        )}
+
+        {exp.description && <Description $mode={theme}>{exp.description}</Description>}
+
+        <TagsRow>
+          {exp.tags.map((tag) => (
+            <TechTag key={tag} $mode={theme}>
+              {tag}
+            </TechTag>
+          ))}
+        </TagsRow>
+      </ExpCard>
+    </div>
+  );
+};
+
+const Experience: React.FC<ExperienceProps> = ({ theme }) => {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const timelineRef = useRef<HTMLDivElement | null>(null);
+
+  const { scrollYProgress: sectionProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const watermarkX = useTransform(sectionProgress, [0, 1], [-180, 180]);
+
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ['start 0.78', 'end 0.75'],
+  });
+  const beamScale = useSpring(scrollYProgress, {
+    stiffness: 160,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  return (
+    <ExperienceSection id="experience" ref={sectionRef}>
+      <KineticWatermark $mode={theme} style={{ x: watermarkX }}>
+        EXPERIENCE · FULL STACK · BACKEND · CLOUD
+      </KineticWatermark>
+
+      <Container>
+        <HeaderBlock>
+          <Eyebrow $mode={theme}>04 // EXPERIENCE</Eyebrow>
+          <SectionTitle $mode={theme}>Work &amp; Internship Timeline</SectionTitle>
+          <SectionSub $mode={theme}>
+            Full-stack software development, scalable backend data pipelines, cloud automation, and
+            enterprise frontend engineering.
+          </SectionSub>
+        </HeaderBlock>
+
+        <TimelineWrapper ref={timelineRef}>
+          <TrackBg $mode={theme} />
+          <LaserBeam $mode={theme} style={{ scaleY: beamScale }} />
+
+          {EXPERIENCES.map((exp, index) => (
+            <ScrollTimelineCard key={exp.id} exp={exp} index={index} theme={theme} />
+          ))}
+        </TimelineWrapper>
+      </Container>
     </ExperienceSection>
   );
 };
