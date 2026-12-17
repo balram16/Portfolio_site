@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import StyledComponentsRegistry from '../lib/registry';
+import VisitorTracker from '../components/VisitorTracker';
 
 export const metadata: Metadata = {
   title: 'Balram Panigrahi // Software Engineer & Full Stack Developer',
@@ -24,7 +25,10 @@ export default function RootLayout({
         />
       </head>
       <body className="dark-theme">
-        <StyledComponentsRegistry>{children}</StyledComponentsRegistry>
+        <StyledComponentsRegistry>
+          <VisitorTracker />
+          {children}
+        </StyledComponentsRegistry>
       </body>
     </html>
   );
